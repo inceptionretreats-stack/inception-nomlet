@@ -1,0 +1,73 @@
+import { useEffect, useRef } from 'react';
+import { MotionTitle, clamp, smooth } from './Motion.jsx';
+
+const interpolate = (value, points) => {
+  for (let index = 1; index < points.length; index++) {
+    if (value <= points[index][0]) {
+      const [a, from] = points[index - 1];
+      const [b, to] = points[index];
+      return from + (to - from) * smooth((value - a) / (b - a));
+    }
+  }
+  return points.at(-1)[1];
+};
+
+export default function ProductFilm() {
+  const root = useRef(null);
+  const orbit = useRef(null);
+  const canvas = useRef(null);
+  const stage = useRef(null);
+  useEffect(() => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const sheets = Array.from({ length: 6 }, () => new Image());
+    const context = canvas.current.getContext('2d');
+    let frame = 0;
+    let drawn = -1;
+    let active = true;
+    const update = () => {
+      frame = 0;
+      const rect = root.current.getBoundingClientRect();
+      const vh = innerHeight;
+      const mobile = innerWidth <= 700;
+      const u = Math.max(0, -rect.top / vh);
+      const filmFrame = reduced.matches ? 0 : Math.round(clamp(u / 6.9) * 95);
+      const sprite = sheets[Math.floor(filmFrame / 16)];
+      if (sprite.complete && sprite.naturalWidth && filmFrame !== drawn) {
+        const cell = sprite.naturalWidth / 4;
+        const tile = filmFrame % 16;
+        context.clearRect(0, 0, 700, 700);
+        context.drawImage(sprite, tile % 4 * cell, Math.floor(tile / 4) * cell, cell, cell, 0, 0, 700, 700);
+        drawn = filmFrame;
+      }
+      const move = smooth((u - 1.4) / .7);
+      const x = mobile ? interpolate(u, [[0, .5], [1.4, .5], [2.1, .66], [3.8, .55]]) : interpolate(u, [[0, .5], [1.4, .5], [2.1, .77], [3.6, .765], [5.5, .75]]);
+      const y = mobile ? interpolate(u, [[0, .58], [.7, .56], [1.4, .39], [2.1, .34]]) : interpolate(u, [[0, .653], [.7, .633], [1.4, .524], [2.1, .5]]);
+      const size = mobile ? rect.width * (1.15 - move * .18) : Math.min(rect.width * .48, vh * .774) * interpolate(u, [[0, .905], [.7, .912], [1.4, .954], [2.1, .962], [4.8, 1]]);
+      const exit = reduced.matches ? 1 : 1 - smooth((u - 7) / .72);
+      orbit.current.style.width = `${size}px`;
+      orbit.current.style.height = `${size}px`;
+      orbit.current.style.transform = `translate3d(${rect.width * (reduced.matches ? .5 : x)}px,${vh * (reduced.matches ? .58 : y)}px,0) translate(-50%,-50%) scale(${exit})`;
+      stage.current.dataset.active = String(reduced.matches || (rect.bottom > 0 && rect.top < vh));
+      root.current.dataset.frame = String(filmFrame);
+      root.current.style.setProperty('--film-vh', `${vh}px`);
+      const lidWords = root.current.querySelectorAll('.lid-title .scrub-word');
+      lidWords.forEach((word, index) => word.style.setProperty('--word-light', reduced.matches ? 1 : .2 + smooth((u - 4.05 - index * .48) / 1.05) * .8));
+    };
+    const schedule = () => { if (!frame && active) frame = requestAnimationFrame(update); };
+    sheets.forEach((sheet, index) => { sheet.onload = schedule; sheet.src = `/assets/sequence-${index}.webp`; });
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', schedule);
+    reduced.addEventListener('change', schedule);
+    update();
+    return () => { active = false; cancelAnimationFrame(frame); removeEventListener('scroll', schedule); removeEventListener('resize', schedule); reduced.removeEventListener('change', schedule); sheets.forEach(sheet => { sheet.onload = null; }); };
+  }, []);
+  return <section ref={root} className="product-story" aria-label="Meet Nomlet chilli crisp">
+    <div ref={stage} className="sequence-stage" aria-hidden="true" data-active="true"><div ref={orbit} className="jar-orbit"><canvas ref={canvas} width="700" height="700" className="jar-sequence" /></div></div>
+    <div className="story-panels">
+      <section className="hero panel"><MotionTitle tag="h1" className="hero-title" lines={['Spoon it on', 'everything']} /><div className="hero-copy"><p>Crisp shallot, garlic and Sichuan chilli, fried slow in small batches.</p><a className="button yellow" href="#shop">Shop the jars <span>↗</span></a></div><div className="hero-spec"><h3>Chilli Crisp</h3><span>200 g · Heat 4/5 · $14</span></div></section>
+      <section className="side panel"><div><MotionTitle lines={['Every side is', 'the good side']} /><p>Packed to the shoulder with crisp, so there is never a sad spoonful.</p></div></section>
+      <section className="inside-preview panel"><div><MotionTitle lines={['Three things.', 'No filler.']} /><div className="ingredient-peeks">{[['chillies', 'Sichuan chilli'], ['garlic', 'Slow garlic'], ['sesame', 'Toasted sesame']].map(([photo, label]) => <div key={photo}><img src={`/assets/${photo}.webp`} alt="" loading="lazy" /><h3>{label}</h3></div>)}</div></div></section>
+      <section className="lid panel"><div className="lid-content"><div className="lid-note"><p>Lift the lid and the smell gets there first: toasted shallot, garlic and a slow Sichuan buzz.</p><button className="button outline" onClick={() => window.dispatchEvent(new Event('nomlet:ingredients'))}>Read the label <span>↗</span></button></div><MotionTitle className="lid-title" lines={['Lid off.', 'Spoon in.']} /></div></section>
+    </div>
+  </section>;
+}
