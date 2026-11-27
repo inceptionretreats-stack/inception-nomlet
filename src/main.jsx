@@ -5,7 +5,8 @@ import './motion.css';
 import ProductFilm from './ProductFilm.jsx';
 import { MotionTitle, useSceneMotion } from './Motion.jsx';
 
-const image = name => `/assets/${name}.webp`;
+const photos = new Set(['chillies', 'crunch', 'dumplings', 'fried-rice', 'frying', 'garlic-noodles', 'garlic', 'glass-jar', 'green-chillies', 'jar-fill', 'noodle-lift', 'noodle-night', 'sesame']);
+const image = name => `/assets/${name}.${photos.has(name) ? 'jpg' : 'webp'}`;
 const PRODUCTS = [
   { color: '#ffd83d', ink: '#15110f', id: 'chilli-crisp', name: 'Chilli Crisp', heat: 4, price: 14, note: 'Crisp shallot, slow garlic and a generous Sichuan buzz.', ingredients: 'Rapeseed oil, Sichuan chilli, shallot, garlic, sesame, salt and spices.', pairing: 'Eggs, noodles, rice. Yes, all three.' },
   { color: '#f16422', ink: '#15110f', id: 'black-garlic', name: 'Black Garlic Crisp', heat: 1, price: 13, note: 'Deep, sweet black garlic with a quiet, warming hum.', ingredients: 'Rapeseed oil, black garlic, shallot, chilli, sesame and salt.', pairing: 'Butter noodles, roasted vegetables and dumplings.' },
