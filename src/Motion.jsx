@@ -27,6 +27,10 @@ export function useSceneMotion(heat) {
       const y = scrollY;
       const vh = innerHeight;
       document.documentElement.style.setProperty('--header-shift', `${Math.min(y, 26) + Math.max(0, y - vh)}px`);
+      // The animated header leaves the viewport after the hero. Keep its hidden
+      // controls out of the keyboard order until it returns to view.
+      const header = document.querySelector('.header');
+      if (header) header.inert = y >= vh + 40;
       drift += ((y - previousY) * .006 - drift) * .2;
       previousY = y;
       document.documentElement.style.setProperty('--scroll-drift', `${Math.max(-3, Math.min(3, drift))}deg`);

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { MotionTitle, clamp, smooth } from './Motion.jsx';
+import { AssetImage } from './AssetImage.jsx';
 
 const interpolate = (value, points) => {
   for (let index = 1; index < points.length; index++) {
@@ -54,7 +55,7 @@ export default function ProductFilm() {
       const hasSprite = sprite.complete && sprite.naturalWidth > 0;
       if (filmFrame !== drawn && (hasSprite || (hasPoster && filmFrame < 3))) {
         context.clearRect(0, 0, rasterSize, rasterSize);
-        const posterWeight = hasPoster ? 1 - smooth(filmFrame / 3) : 0;
+        const posterWeight = hasPoster ? (hasSprite ? 1 - smooth(filmFrame / 3) : 1) : 0;
         if (hasSprite && posterWeight < 1) {
           const cell = sprite.naturalWidth / 4;
           const tile = filmFrame % 16;
@@ -83,7 +84,7 @@ export default function ProductFilm() {
     poster.onload = () => { drawn = -1; schedule(); };
     poster.fetchPriority = 'high';
     poster.src = '/assets/chilli-crisp.webp';
-    sheets.forEach((sheet, index) => { sheet.onload = schedule; sheet.src = `/assets/sequence-${index}.webp`; });
+    sheets.forEach((sheet, index) => { sheet.onload = () => { drawn = -1; schedule(); }; sheet.src = `/assets/sequence-${index}.webp`; });
     addEventListener('scroll', schedule, { passive: true });
     addEventListener('resize', schedule);
     reduced.addEventListener('change', schedule);
@@ -95,8 +96,8 @@ export default function ProductFilm() {
     <div className="story-panels">
       <section className="hero panel"><MotionTitle tag="h1" className="hero-title" lines={['Spoon it on', 'everything']} /><div className="hero-copy"><p>Crisp shallot, garlic and Sichuan chilli, fried slow in small batches.</p><a className="button yellow" href="#shop">Shop the jars <span>↗</span></a></div><div className="hero-spec"><h3>Chilli Crisp</h3><span>200 g · Heat 4/5 · $14</span></div></section>
       <section className="side panel"><div><MotionTitle lines={['Every side is', 'the good side']} /><p>Packed to the shoulder with crisp, so there is never a sad spoonful.</p></div></section>
-      <section className="inside-preview panel"><div><MotionTitle lines={['Three things.', 'No filler.']} /><div className="ingredient-peeks">{[['chillies', 'Sichuan chilli'], ['garlic', 'Slow garlic'], ['sesame', 'Toasted sesame']].map(([photo, label]) => <div key={photo}><img src={`/assets/${photo}.jpg`} alt="" loading="lazy" /><h3>{label}</h3></div>)}</div></div></section>
-      <section className="lid panel"><div className="lid-content"><div className="lid-note"><p>Lift the lid and the smell gets there first: toasted shallot, garlic and a slow Sichuan buzz.</p><button className="button outline" onClick={() => window.dispatchEvent(new Event('nomlet:ingredients'))}>Read the label <span>↗</span></button></div><MotionTitle className="lid-title" lines={['Lid off.', 'Spoon in.']} /></div></section>
+      <section className="inside-preview panel"><div><MotionTitle lines={['Three things.', 'No filler.']} /><div className="ingredient-peeks">{[['chillies', 'Sichuan chilli'], ['garlic', 'Slow garlic'], ['sesame', 'Toasted sesame']].map(([photo, label]) => <div key={photo}><AssetImage src={`/assets/${photo}.jpg`} alt="" loading="lazy" /><h3>{label}</h3></div>)}</div></div></section>
+      <section className="lid panel"><div className="lid-content"><div className="lid-note"><p>Lift the lid and the smell gets there first: toasted shallot, garlic and a slow Sichuan buzz.</p><button className="button outline" onClick={event => window.dispatchEvent(new CustomEvent('nomlet:ingredients', { detail: { trigger: event.currentTarget } }))}>Read the label <span>↗</span></button></div><MotionTitle className="lid-title" lines={['Lid off.', 'Spoon in.']} /></div></section>
     </div>
   </section>;
 }
